@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sort It Out! – Pattern Recognition</title>
+<style>
+:root{font-family:Arial,Helvetica,sans-serif;color:#183047;background:#f3f6fb}
+*{box-sizing:border-box}
+body{margin:0;padding:20px}
+header{text-align:center;margin:0 auto 18px;max-width:1200px}
+h1{margin:0 0 6px;color:#173b65;font-size:clamp(25px,4vw,36px)}
+.subtitle{color:#52677b;margin:0}
+.modebar{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:18px 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:9px;padding:10px 16px;font-weight:700}
+.mode-btn{background:#dce7f2;color:#173b65}
+.mode-btn.active{background:#1769aa;color:white}
+main{max-width:1400px;margin:auto}
+.instructions{background:#fff;border:1px solid #d9e2ec;border-radius:12px;padding:12px 16px;margin-bottom:14px;text-align:center}
+.frames{display:grid;grid-template-columns:minmax(280px,1fr) minmax(360px,1.35fr);gap:16px;align-items:start}
+.frame{background:#fff;border:1px solid #d5dfeb;border-radius:14px;padding:15px;min-height:480px;box-shadow:0 3px 12px #1a365012}
+.frame h2{margin:0 0 12px;font-size:20px;color:#204b70}
+.pool{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:#f7f9fc;border:2px solid #d7e1eb;border-radius:10px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:grab;user-select:none;min-width:0}
+.tile img{width:100%;height:105px;object-fit:contain;border-radius:6px;background:white}
+.tile span{font-size:13px;font-weight:700;text-align:center}
+.tile.dragging{opacity:.35}
+.group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.group{min-height:190px;border:2px dashed #9bb0c4;border-radius:12px;padding:10px;background:#fbfdff;transition:.15s}
+.group.over{border-color:#1673b9;background:#eaf5ff}
+.group h3{margin:0 0 8px;font-size:15px;color:#46627b}
+.group .drop-items{display:flex;flex-wrap:wrap;gap:7px;min-height:130px;align-content:flex-start}
+.group .tile{width:calc(50% - 4px);padding:4px;cursor:grab}
+.group .tile img{height:66px}
+.group .tile span{font-size:12px}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.primary{background:#1769aa;color:#fff}
+.secondary{background:#e7eef5;color:#24445f}
+.status{min-height:28px;text-align:center;font-weight:700;margin-top:12px}
+.success{color:#138344}.error{color:#bd2b2b}.info{color:#315b7e}
+.hidden{display:none!important}
+.mode2-layout{display:grid;grid-template-columns:1fr;gap:12px}
+.mode2-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mode2-group{border:1px solid #cbd8e5;border-radius:12px;padding:10px;background:#fbfdff;min-height:150px}
+.mode2-group h3{margin:0 0 8px;color:#315b7e;font-size:15px}
+.mode2-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px}
+.mode2-items .tile{cursor:default}
+.mode2-items .tile img{height:85px}
+.guessrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.guessrow input{min-width:min(320px,100%);padding:11px 12px;border:1px solid #aebfd0;border-radius:9px;font:inherit}
+footer{text-align:center;color:#728396;font-size:12px;margin:18px auto 0}
+@media(max-width:850px){.frames{grid-template-columns:1fr}.frame{min-height:unset}.pool{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){body{padding:10px}.pool{grid-template-columns:repeat(2,minmax(0,1fr))}.group-grid,.mode2-groups{grid-template-columns:1fr}.tile img{height:95px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sort It Out!</h1>
+  <p class="subtitle">A Pattern Recognition activity using 13 picture cards</p>
+  <div class="modebar">
+    <button class="mode-btn active" id="mode1Btn">Mode 1 – Make Groups</button>
+    <button class="mode-btn" id="mode2Btn">Mode 2 – Identify Groups</button>
+  </div>
+</header>
+<main>
+  <div class="instructions" id="instructions"></div>
+  <section id="mode1">
+    <div class="frames">
+      <div class="frame">
+        <h2>Picture cards – drag these</h2>
+        <div class="pool" id="pool"></div>
+      </div>
+      <div class="frame">
+        <h2>Drop the pictures into groups</h2>
+        <div class="group-grid" id="dropGroups"></div>
+        <div class="actions">
+          <button class="primary" id="submitBtn">SUBMIT</button>
+          <button class="secondary" id="resetBtn">RESET</button>
+        </div>
+        <div class="status" id="makeStatus" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+  <section id="mode2" class="hidden">
+    <div class="frame mode2-layout">
+      <h2>Study the groups. Can you identify the rule?</h2>
+      <div class="mode2-groups" id="identifyGroups"></div>
+      <div class="guessrow">
+        <input id="guessInput" type="text" placeholder="What is the basis of this grouping?">
+        <button class="primary" id="checkGuessBtn">CHECK GUESS</button>
+        <button class="secondary" id="nextBtn">NEXT GROUPING</button>
+      </div>
+      <div class="status" id="identifyStatus" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+<footer>Drag each picture card into a group. All 13 cards must be used in Mode 1.</footer>
+<script>
+const items = [
+  ["octopus","Octopus"],["sunflower","Sunflower"],["television","Television"],
+  ["lily","Lily"],["macaw","Macaw"],["pheasant","Pheasant"],["seal","Seal"],
+  ["rose","Rose"],["table","Table"],["dolphin","Dolphin"],["lotus","Lotus"],
+  ["shark","Shark"],["fan","Fan"]
+];
+const categories = [
+  {title:"Type of object",groups:[
+    ["Sea creatures",["octopus","seal","dolphin","shark"]],
+    ["Flowers",["sunflower","lily","rose","lotus"]],
+    ["Birds",["macaw","pheasant"]],
+    ["Non-living",["television","table","fan"]]
+  ]},
+  {title:"Living and non-living things",groups:[
+    ["Living",["octopus","sunflower","lily","macaw","pheasant","seal","rose","dolphin","lotus","shark"]],
+    ["Non-living",["television","table","fan"]]
+  ]},
+  {title:"Having and not having legs",groups:[
+    ["Having legs",["macaw","pheasant","table"]],
+    ["Not having legs",["octopus","seal","dolphin","shark","sunflower","television","lily","rose","lotus","fan"]]
+  ]},
+  {title:"Aquatic and terrestrial",groups:[
+    ["Aquatic",["octopus","seal","dolphin","shark","lotus"]],
+    ["Terrestrial",["sunflower","lily","rose","macaw","pheasant","television","table","fan"]]
+  ]},
+  {title:"Background colour",groups:[
+    ["Blue",["octopus","sunflower","television"]],
+    ["Green",["lily","macaw","pheasant","seal"]],
+    ["Pink",["rose","table","fan"]],
+    ["Yellow",["dolphin","lotus","shark"]]
+  ]},
+  {title:"Image orientation",groups:[
+    ["Portrait",["octopus","sunflower","lily","seal","rose","dolphin","fan"]],
+    ["Landscape",["television","macaw","pheasant","table","lotus","shark"]]
+  ]},
+  {title:"Image border",groups:[
+    ["Border",["octopus","lily","macaw","rose","table","lotus","shark"]],
+    ["No border",["sunflower","television","pheasant","seal","dolphin","fan"]]
+  ]}
+];
+const pool = document.getElementById("pool");
+const dropGroups = document.getElementById("dropGroups");
+const makeStatus = document.getElementById("makeStatus");
+let currentDrag = null;
+let identifyIndex = 0;
+let audioCtx;
+
+function sound(ok){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const notes = ok ? [660,880] : [220,165];
+    notes.forEach((freq,i)=>{
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.frequency.value = freq; osc.type = "sine";
+      gain.gain.setValueAtTime(.0001,now+i*.13);
+      gain.gain.exponentialRampToValueAtTime(.16,now+i*.13+.02);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+i*.13+.20);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(now+i*.13); osc.stop(now+i*.13+.22);
+    });
+  }catch(e){}
+}
+function shuffled(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function tile(id){
+  const name=items.find(x=>x[0]===id)[1];
+  const el=document.createElement("div");
+  el.className="tile";el.draggable=true;el.dataset.id=id;
+  const img=document.createElement("img");img.src="images/"+id+".webp";img.alt=name;
+  const label=document.createElement("span");label.textContent=name;
+  el.append(img,label);
+  el.addEventListener("dragstart",e=>{currentDrag=id;el.classList.add("dragging");e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";});
+  el.addEventListener("dragend",()=>{el.classList.remove("dragging");currentDrag=null;});
+  return el;
+}
+function setupDropGroups(){
+  dropGroups.innerHTML="";
+  for(let i=0;i<4;i++){
+    const box=document.createElement("div");box.className="group";box.dataset.group=i;
+    const heading=document.createElement("h3");heading.textContent="Group "+(i+1);
+    const area=document.createElement("div");area.className="drop-items";
+    box.append(heading,area);
+    box.addEventListener("dragover",e=>{e.preventDefault();box.classList.add("over");});
+    box.addEventListener("dragleave",()=>box.classList.remove("over"));
+    box.addEventListener("drop",e=>{
+      e.preventDefault();box.classList.remove("over");
+      const id=e.dataTransfer.getData("text/plain")||currentDrag;
+      const node=document.querySelector('.tile[data-id="'+id+'"]');
+      if(node) area.appendChild(node);
+      makeStatus.textContent="";
+    });
+    area.addEventListener("dragover",e=>e.preventDefault());
+    area.addEventListener("drop",e=>e.preventDefault());
+    dropGroups.appendChild(box);
+  }
+}
+function resetMode1(){
+  pool.innerHTML="";
+  shuffled(items.map(x=>x[0])).forEach(id=>pool.appendChild(tile(id)));
+  setupDropGroups();
+  makeStatus.textContent="";
+}
+function canonical(groups){
+  return groups.filter(g=>g.length).map(g=>g.slice().sort().join(",")).sort().join("|");
+}
+function submitGroups(){
+  const placed=[...document.querySelectorAll("#dropGroups .tile")].map(x=>x.dataset.id);
+  if(placed.length!==13 || new Set(placed).size!==13){
+    makeStatus.className="status error";makeStatus.textContent="Please place all 13 pictures into the groups before submitting.";sound(false);return;
+  }
+  const userGroups=[...dropGroups.querySelectorAll(".drop-items")].map(area=>[...area.querySelectorAll(".tile")].map(x=>x.dataset.id));
+  const key=canonical(userGroups);
+  const match=categories.find(c=>canonical(c.groups.map(g=>g[1]))===key);
+  if(match){
+    makeStatus.className="status success";makeStatus.textContent="Excellent! Correct grouping: "+match.title+".";sound(true);
+  }else{
+    makeStatus.className="status error";makeStatus.textContent="Not quite. Try another sorting rule and arrange the pictures again.";sound(false);
+  }
+}
+function setMode(mode){
+  document.getElementById("mode1").classList.toggle("hidden",mode!==1);
+  document.getElementById("mode2").classList.toggle("hidden",mode!==2);
+  document.getElementById("mode1Btn").classList.toggle("active",mode===1);
+  document.getElementById("mode2Btn").classList.toggle("active",mode===2);
+  document.getElementById("instructions").textContent=mode===1?
+    "Make four or fewer meaningful groups. Leave unused group areas empty. Every picture must be placed exactly once.":
+    "Look for the common feature shared by the pictures in each group. Enter the rule you think was used.";
+  if(mode===2) renderIdentify();
+}
+function renderIdentify(){
+  const cat=categories[identifyIndex];
+  const target=document.getElementById("identifyGroups");target.innerHTML="";
+  cat.groups.forEach((g,i)=>{
+    const box=document.createElement("div");box.className="mode2-group";
+    const heading=document.createElement("h3");heading.textContent="Group "+(i+1);
+    const contents=document.createElement("div");contents.className="mode2-items";
+    shuffled(g[1]).forEach(id=>contents.appendChild(tile(id)));
+    box.append(heading,contents);target.appendChild(box);
+  });
+  document.getElementById("guessInput").value="";
+  document.getElementById("identifyStatus").textContent="";
+  document.getElementById("identifyStatus").className="status";
+}
+function checkGuess(){
+  const guess=document.getElementById("guessInput").value.trim().toLowerCase();
+  const answer=categories[identifyIndex].title.toLowerCase();
+  const aliases={
+    "type of object":["type","object type","kinds of objects","categories of objects"],
+    "living and non-living things":["living","living things","living/nonliving","living and nonliving"],
+    "having and not having legs":["legs","number of legs","with legs and without legs"],
+    "aquatic and terrestrial":["water and land","habitat","aquatic/terrestrial","where they live"],
+    "background colour":["background color","colour","color"],
+    "image orientation":["orientation","portrait and landscape","portrait/landscape"],
+    "image border":["border","frame","framed"]
+  };
+  const accepted=[answer,...(aliases[answer]||[])];
+  const status=document.getElementById("identifyStatus");
+  if(accepted.some(a=>guess===a || (guess.length>3 && answer.includes(guess)))){
+    status.className="status success";status.textContent="Correct! The grouping is based on: "+categories[identifyIndex].title+".";sound(true);
+  }else{
+    status.className="status error";status.textContent="Have another look at the pictures and try to identify their shared feature.";sound(false);
+  }
+}
+document.getElementById("mode1Btn").addEventListener("click",()=>setMode(1));
+document.getElementById("mode2Btn").addEventListener("click",()=>setMode(2));
+document.getElementById("submitBtn").addEventListener("click",submitGroups);
+document.getElementById("resetBtn").addEventListener("click",resetMode1);
+document.getElementById("checkGuessBtn").addEventListener("click",checkGuess);
+document.getElementById("nextBtn").addEventListener("click",()=>{identifyIndex=(identifyIndex+1)%categories.length;renderIdentify();});
+resetMode1();setMode(1);
+</script>
+</body>
+</html>
