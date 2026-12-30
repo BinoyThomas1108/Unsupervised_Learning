@@ -164,7 +164,7 @@ function tile(id){
   const name=items.find(x=>x[0]===id)[1];
   const el=document.createElement("div");
   el.className="tile";el.draggable=true;el.dataset.id=id;
-  const img=document.createElement("img");img.src="images/"+id+".webp";img.alt=name;
+  const img=document.createElement("img");img.src="Images/"+id+".webp";img.alt=name;
   const label=document.createElement("span");label.textContent=name;
   el.append(img,label);
   el.addEventListener("dragstart",e=>{currentDrag=id;el.classList.add("dragging");e.dataTransfer.setData("text/plain",id);e.dataTransfer.effectAllowed="move";});
